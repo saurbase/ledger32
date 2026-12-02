@@ -5,7 +5,9 @@ import {
   CREDIT_NORMAL,
   DEBIT_NORMAL,
   IncomeStatement,
+  FormalIncomeStatement,
   JournalEntry,
+  ProfitAndLossReport,
   round2,
   TrialBalanceRow,
 } from "@/lib/types";
@@ -132,6 +134,83 @@ export function incomeStatement(
     totalRevenue,
     totalExpenses,
     netIncome: round2(totalRevenue - totalExpenses),
+  };
+}
+
+function reportRows(accounts: Account[], entries: JournalEntry[], predicate: (account: Account) => boolean) {
+  return accounts
+    .filter(predicate)
+    .map((account) => ({ account, amount: round2(accountBalance(account, entries).balance) }))
+    .filter((row) => row.amount !== 0)
+    .sort((a, b) => a.account.code.localeCompare(b.account.code));
+}
+
+function accountLabel(account: Account) {
+  return `${account.name} ${account.subtype ?? ""}`.toLowerCase();
+}
+
+function hasLabel(account: Account, expression: RegExp) {
+  return expression.test(accountLabel(account));
+}
+
+export function profitAndLoss(accounts: Account[], entries: JournalEntry[]): ProfitAndLossReport {
+  const provision = /provision|impairment/;
+  const recovery = /recover/;
+  const tax = /tax/;
+  const income = reportRows(accounts, entries, (account) =>
+    account.type === "revenue" && !hasLabel(account, provision) && !hasLabel(account, recovery)
+  );
+  const operatingExpenses = reportRows(accounts, entries, (account) =>
+    account.type === "expense" && !hasLabel(account, provision) && !hasLabel(account, tax)
+  );
+  const provisionExpenses = reportRows(accounts, entries, (account) =>
+    account.type === "expense" && hasLabel(account, provision)
+  );
+  const provisionRecoveries = reportRows(accounts, entries, (account) =>
+    account.type === "revenue" && (hasLabel(account, provision) || hasLabel(account, recovery))
+  );
+  const taxExpenses = reportRows(accounts, entries, (account) =>
+    account.type === "expense" && hasLabel(account, tax)
+  );
+  const total = (rows: { amount: number }[]) => round2(rows.reduce((sum, row) => sum + row.amount, 0));
+  const totalIncome = total(income);
+  const totalOperatingExpenses = total(operatingExpenses);
+  const totalProvisionExpenses = total(provisionExpenses);
+  const totalProvisionRecoveries = total(provisionRecoveries);
+  const totalTaxExpenses = total(taxExpenses);
+  const profitBeforeTax = round2(totalIncome - totalOperatingExpenses - totalProvisionExpenses + totalProvisionRecoveries);
+  return {
+    income, operatingExpenses, provisionExpenses, provisionRecoveries, taxExpenses,
+    totalIncome, totalOperatingExpenses, totalProvisionExpenses, totalProvisionRecoveries, totalTaxExpenses,
+    profitBeforeTax,
+    profitAfterTax: round2(profitBeforeTax - totalTaxExpenses),
+  };
+}
+
+export function formalIncomeStatement(accounts: Account[], entries: JournalEntry[]): FormalIncomeStatement {
+  const pnl = profitAndLoss(accounts, entries);
+  const totalMatching = (rows: { account: Account; amount: number }[], expression: RegExp) =>
+    round2(rows.filter((row) => hasLabel(row.account, expression)).reduce((sum, row) => sum + row.amount, 0));
+  const interestIncome = totalMatching(pnl.income, /interest/);
+  const interestExpense = totalMatching(pnl.operatingExpenses, /interest/);
+  const feeAndCommissionIncome = totalMatching(pnl.income, /fee|commission/);
+  const operatingIncome = round2(pnl.totalIncome - interestIncome - feeAndCommissionIncome);
+  const operatingExpenses = round2(pnl.totalOperatingExpenses - interestExpense);
+  const netInterestIncome = round2(interestIncome - interestExpense);
+  const profitBeforeTax = round2(
+    netInterestIncome + feeAndCommissionIncome + operatingIncome - operatingExpenses -
+    pnl.totalProvisionExpenses + pnl.totalProvisionRecoveries
+  );
+  return {
+    netInterestIncome,
+    feeAndCommissionIncome,
+    operatingIncome,
+    operatingExpenses,
+    impairmentExpenses: pnl.totalProvisionExpenses,
+    impairmentRecoveries: pnl.totalProvisionRecoveries,
+    profitBeforeTax,
+    incomeTaxExpense: pnl.totalTaxExpenses,
+    profitAfterTax: round2(profitBeforeTax - pnl.totalTaxExpenses),
   };
 }
 

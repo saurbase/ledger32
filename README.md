@@ -10,7 +10,7 @@ Built with Next.js 16, React 19, Tailwind CSS, shadcn/ui and Electron.
 
 - **Chart of Accounts**: assets, liabilities, equity, revenue and expenses, each with an optional description; export to PDF or CSV and import from CSV
 - **Journal Entries**: balanced debit/credit entries, plus one-click reversals; export to PDF or CSV and import from CSV
-- **Reports**: Trial Balance, General Ledger, Income Statement and Balance Sheet, with PDF export
+- **Reports**: Trial Balance, General Ledger, Profit & Loss (Income Statement), and Balance Sheet, with PDF export
 - **Dashboard**: a snapshot of your books at a glance
 - **Keyboard-driven**: command palette (`Ctrl+K`) and shortcuts for new entries (`Ctrl+N`/`Alt+N`) and their lines (`Alt+L`), new accounts (`Ctrl+B`), reports (`Alt+1`–`Alt+4`) and export (`Ctrl+E` PDF, `Ctrl+Shift+E` CSV). Press `Ctrl+/` for the full list
 - **Light / dark theme**
@@ -123,7 +123,7 @@ The UI talks to a small REST API under `/api`:
 | `POST /api/journal/:id/reverse` | Reverse an entry |
 | `POST /api/accounts/import` | Bulk-import accounts: `{ accounts: [...], mode }` where mode is `"update"` (default) or `"skip"` |
 | `POST /api/journal/import` | Bulk-import journal entries: `{ entries: [...], skipDuplicates }`; lines reference accounts by `accountCode` |
-| `GET /api/reports/:type` | `trial-balance`, `general-ledger`, `income-statement`, `balance-sheet`, `summary` |
+| `GET /api/reports/:type` | `trial-balance`, `general-ledger`, `profit-loss`, `balance-sheet`, `summary` (`income-statement` is an equivalent alias) |
 | `POST /api/seed` | Load a sample chart of accounts |
 | `POST /api/reset` | Clear all data |
 | `GET /api/status` | Data source in use (`local`, `supabase` or `postgres`) |

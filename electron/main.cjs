@@ -320,9 +320,9 @@ function buildMenu() {
           click: () => sendShortcut({ type: "report", report: "general-ledger" }),
         },
         {
-          label: "Income Statement",
+          label: "Profit & Loss",
           accelerator: "Alt+3",
-          click: () => sendShortcut({ type: "report", report: "income-statement" }),
+          click: () => sendShortcut({ type: "report", report: "profit-loss" }),
         },
         {
           label: "Balance Sheet",

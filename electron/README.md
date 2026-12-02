@@ -38,7 +38,7 @@ bar (with accelerator hints) and also work in the web preview.
 | `Ctrl+B` | New account (opens the Chart of Accounts page and the form) |
 | `Alt+1` | Generate the Trial Balance |
 | `Alt+2` | Generate the General Ledger |
-| `Alt+3` | Generate the Income Statement |
+| `Alt+3` | Generate the Profit & Loss report |
 | `Alt+4` | Generate the Balance Sheet |
 | `Ctrl+E` | Export to PDF: the open report, the chart of accounts, or the journal (whichever page you're on) |
 | `Ctrl+Shift+E` | Export to CSV: the journal on the Journal page, otherwise the chart of accounts |

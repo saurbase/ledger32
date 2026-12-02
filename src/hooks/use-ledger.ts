@@ -41,6 +41,8 @@ export function useReport<T>(type: string, enabled = true) {
           return api.trialBalance() as Promise<T>;
         case "general-ledger":
           return api.generalLedger() as Promise<T>;
+        case "profit-loss":
+          return api.profitAndLoss() as Promise<T>;
         case "income-statement":
           return api.incomeStatement() as Promise<T>;
         case "balance-sheet":

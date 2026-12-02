@@ -25,12 +25,16 @@ import {
   formatMoney,
   round2,
   type BalanceSheet,
+  type FormalIncomeStatement,
   type IncomeStatement,
+  type ProfitAndLossReport,
 } from "@/lib/types"
 import {
   exportBalanceSheet,
+  exportDetailedProfitAndLoss,
+  exportFormalIncomeStatement,
   exportGeneralLedger,
-  exportIncomeStatement,
+  exportProfitAndLoss,
   exportTrialBalance,
 } from "@/lib/pdf"
 import { useUiStore } from "@/lib/ui-store"
@@ -39,6 +43,7 @@ import { EmptyState, LoadingBlock, PageHeader } from "./shared"
 const REPORT_TABS = [
   "trial-balance",
   "general-ledger",
+  "profit-loss",
   "income-statement",
   "balance-sheet",
 ] as const
@@ -96,15 +101,18 @@ export function ReportsView() {
       />
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
+        <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
           <TabsTrigger value="trial-balance">
             <ListOrdered className="size-4" /> Trial Balance
           </TabsTrigger>
           <TabsTrigger value="general-ledger">
             <BookOpen className="size-4" /> General Ledger
           </TabsTrigger>
+          <TabsTrigger value="profit-loss">
+            <TrendingUp className="size-4" /> Profit & Loss
+          </TabsTrigger>
           <TabsTrigger value="income-statement">
-            <TrendingUp className="size-4" /> Income
+            <FileBarChart className="size-4" /> Income Statement
           </TabsTrigger>
           <TabsTrigger value="balance-sheet">
             <Scale className="size-4" /> Balance Sheet
@@ -116,6 +124,9 @@ export function ReportsView() {
         </TabsContent>
         <TabsContent value="general-ledger" className="mt-4">
           <GeneralLedgerReport />
+        </TabsContent>
+        <TabsContent value="profit-loss" className="mt-4">
+          <ProfitAndLossReport />
         </TabsContent>
         <TabsContent value="income-statement" className="mt-4">
           <IncomeStatementReport />
@@ -395,11 +406,75 @@ function GeneralLedgerReport() {
   )
 }
 
-// ---- Income statement ----------------------------------------------------
+// ---- Profit & loss -------------------------------------------------------
+
+function ProfitAndLossReport() {
+  const { data, isLoading } = useReport<ProfitAndLossReport & { generatedAt: string }>("profit-loss")
+  const pnl = data
+  const empty = !pnl || (pnl.income.length === 0 && pnl.operatingExpenses.length === 0 && pnl.provisionExpenses.length === 0 && pnl.provisionRecoveries.length === 0)
+  if (isLoading) return <LoadingBlock label="Building profit and loss report…" />
+  return (
+    <Card>
+      <CardHeader className="flex-row items-center justify-between space-y-0"><CardTitle className="text-base">Profit &amp; Loss</CardTitle><ReportActions disabled={empty} onExport={() => pnl && exportDetailedProfitAndLoss(pnl, dateLabel())} /></CardHeader>
+      <CardContent className="p-0">
+        {empty ? <div className="p-6"><EmptyState icon={TrendingUp} title="No profit and loss activity" description="Post revenue or expense entries to generate this report." /></div> : (
+          <div className="divide-y">
+            <ReportSection title="Income" rows={pnl.income} total={pnl.totalIncome} />
+            <ReportSection title="Operating Expenses" rows={pnl.operatingExpenses} total={pnl.totalOperatingExpenses} />
+            <ReportSection title="Provision Expenses" rows={pnl.provisionExpenses} total={pnl.totalProvisionExpenses} />
+            <ReportSection title="Provision Recoveries" rows={pnl.provisionRecoveries} total={pnl.totalProvisionRecoveries} />
+            <ReportSection title="Income Tax Expense" rows={pnl.taxExpenses} total={pnl.totalTaxExpenses} />
+            <ProfitTotal label="Profit Before Tax" value={pnl.profitBeforeTax} />
+            <ProfitTotal label="Profit After Tax" value={pnl.profitAfterTax} />
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
 
 function IncomeStatementReport() {
+  const { data, isLoading } = useReport<FormalIncomeStatement & { generatedAt: string }>("income-statement")
+  if (isLoading) return <LoadingBlock label="Building income statement…" />
+  const statement = data
+  const rows = statement ? [
+    ["Net Interest Income", statement.netInterestIncome], ["Fee and Commission Income", statement.feeAndCommissionIncome],
+    ["Operating Income", statement.operatingIncome], ["Operating Expenses", -statement.operatingExpenses],
+    ["Impairment Expenses", -statement.impairmentExpenses], ["Impairment Recoveries", statement.impairmentRecoveries],
+  ] : []
+  return <Card><CardHeader className="flex-row items-center justify-between space-y-0"><CardTitle className="text-base">Income Statement</CardTitle><ReportActions disabled={!statement} onExport={() => statement && exportFormalIncomeStatement(statement, dateLabel())} /></CardHeader><CardContent className="p-0">
+    {statement ? <div className="divide-y"><div className="px-4 py-4 md:px-6"><table className="w-full text-sm"><tbody>{rows.map(([label, amount]) => <tr key={String(label)} className="border-b last:border-0"><td className="py-2 font-medium">{label}</td><td className="py-2 text-right tnum">{formatMoney(Number(amount))}</td></tr>)}</tbody></table></div><ProfitTotal label="Profit Before Tax" value={statement.profitBeforeTax} /><div className="px-4 py-4 md:px-6"><div className="flex justify-between text-sm"><span>Income Tax Expense</span><span className="tnum">{formatMoney(-statement.incomeTaxExpense)}</span></div></div><ProfitTotal label="Profit After Tax" value={statement.profitAfterTax} /><div className="bg-primary px-4 py-5 text-primary-foreground md:px-6"><div className="text-xs font-medium uppercase tracking-wider opacity-80">Net Profit</div><div className="mt-1 text-3xl font-bold tnum">{formatMoney(statement.profitAfterTax)}</div></div></div> : <div className="p-6"><EmptyState icon={FileBarChart} title="No income statement activity" description="Post revenue or expense entries to generate this report." /></div>}
+  </CardContent></Card>
+}
+
+function ProfitTotal({ label, value }: { label: string; value: number }) {
+  return <div className="flex items-center justify-between bg-primary/10 px-4 py-4 md:px-6"><span className="font-semibold">{label}</span><span className={"text-xl font-bold tnum " + (value >= 0 ? "text-emerald-600 dark:text-emerald-500" : "text-destructive")}>{formatMoney(value)}</span></div>
+}
+
+function LegacyProfitAndLossReport() {
+  return (
+    <PerformanceReport
+      reportType="profit-loss"
+      title="Profit & Loss (Income Statement)"
+      loadingLabel="Building profit and loss report…"
+      exportReport={exportProfitAndLoss}
+    />
+  )
+}
+
+function PerformanceReport({
+  reportType,
+  title,
+  loadingLabel,
+  exportReport,
+}: {
+  reportType: "profit-loss"
+  title: string
+  loadingLabel: string
+  exportReport: (statement: IncomeStatement, date: string) => void
+}) {
   const { data, isLoading } = useReport<IncomeStatement & { generatedAt: string }>(
-    "income-statement"
+    reportType
   )
 
   const is = data
@@ -411,22 +486,22 @@ function IncomeStatementReport() {
   const empty = revenue.length === 0 && expenses.length === 0
 
   useExportShortcut(!isLoading, () =>
-    exportIncomeStatement(
+    exportReport(
       { revenue, expenses, totalRevenue, totalExpenses, netIncome },
       dateLabel()
     )
   )
 
-  if (isLoading) return <LoadingBlock label="Building income statement…" />
+  if (isLoading) return <LoadingBlock label={loadingLabel} />
 
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base">Income Statement</CardTitle>
+        <CardTitle className="text-base">{title}</CardTitle>
         <ReportActions
           disabled={empty}
           onExport={() =>
-            exportIncomeStatement(
+            exportReport(
               {
                 revenue,
                 expenses,

@@ -8,7 +8,9 @@ import {
   type Account,
   type JournalEntry,
   type BalanceSheet,
+  type FormalIncomeStatement,
   type IncomeStatement,
+  type ProfitAndLossReport,
 } from "@/lib/types";
 
 const ORANGE: [number, number, number] = [249, 115, 22]; // #f97316
@@ -142,12 +144,14 @@ export function exportTrialBalance(
   doc.save(`trial-balance-${dateLabel}.pdf`);
 }
 
-export function exportIncomeStatement(
+function exportPerformanceReport(
   is: IncomeStatement,
-  dateLabel: string
+  dateLabel: string,
+  title: string,
+  filePrefix: string
 ) {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
-  const top = header(doc, "Income Statement", `For period ending ${dateLabel}`);
+  const top = header(doc, title, `For period ending ${dateLabel}`);
 
   autoTable(doc, {
     startY: top,
@@ -201,7 +205,62 @@ export function exportIncomeStatement(
   });
 
   footer(doc);
-  doc.save(`income-statement-${dateLabel}.pdf`);
+  doc.save(`${filePrefix}-${dateLabel}.pdf`);
+}
+
+export function exportProfitAndLoss(is: IncomeStatement, dateLabel: string) {
+  exportPerformanceReport(is, dateLabel, "Profit & Loss", "profit-loss");
+}
+
+export function exportIncomeStatement(is: IncomeStatement, dateLabel: string) {
+  exportPerformanceReport(is, dateLabel, "Income Statement", "income-statement");
+}
+
+export function exportDetailedProfitAndLoss(report: ProfitAndLossReport, dateLabel: string) {
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const top = header(doc, "Profit & Loss", `For period ending ${dateLabel}`);
+  const groups: [string, { account: { code: string; name: string }; amount: number }[], number][] = [
+    ["Income", report.income, report.totalIncome],
+    ["Operating Expenses", report.operatingExpenses, report.totalOperatingExpenses],
+    ["Provision Expenses", report.provisionExpenses, report.totalProvisionExpenses],
+    ["Provision Recoveries", report.provisionRecoveries, report.totalProvisionRecoveries],
+    ["Income Tax Expense", report.taxExpenses, report.totalTaxExpenses],
+  ];
+  const body: any[] = [];
+  for (const [title, rows, total] of groups) {
+    body.push([{ content: title, colSpan: 3, styles: { fontStyle: "bold", fillColor: LIGHT, textColor: BLACK } }]);
+    body.push(...rows.map((row) => [row.account.code, row.account.name, money(row.amount)]));
+    body.push([{ content: `Total ${title}`, colSpan: 2, styles: { halign: "right", fontStyle: "bold" } }, { content: money(total), styles: { halign: "right", fontStyle: "bold" } }]);
+  }
+  autoTable(doc, {
+    startY: top,
+    head: [["Code", "Account", "Amount"]],
+    body,
+    styles: { font: "helvetica", fontSize: 9, cellPadding: 2.5 },
+    headStyles: { fillColor: BLACK, textColor: 255, halign: "left" },
+    columnStyles: { 0: { cellWidth: 22 }, 2: { halign: "right", cellWidth: 45 } },
+  });
+  const y = (doc as any).lastAutoTable.finalY + 8;
+  doc.setFillColor(...ORANGE);
+  doc.rect(14, y, doc.internal.pageSize.getWidth() - 28, 16, "F");
+  doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(255, 255, 255);
+  doc.text(`Profit Before Tax: ${money(report.profitBeforeTax)}`, 18, y + 6.5);
+  doc.text(`Profit After Tax: ${money(report.profitAfterTax)}`, 18, y + 12.5);
+  footer(doc); doc.save(`profit-loss-${dateLabel}.pdf`);
+}
+
+export function exportFormalIncomeStatement(report: FormalIncomeStatement, dateLabel: string) {
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const top = header(doc, "Income Statement", `For period ending ${dateLabel}`);
+  const rows = [
+    ["Net Interest Income", report.netInterestIncome], ["Fee and Commission Income", report.feeAndCommissionIncome],
+    ["Operating Income", report.operatingIncome], ["Operating Expenses", -report.operatingExpenses],
+    ["Impairment Expenses", -report.impairmentExpenses], ["Impairment Recoveries", report.impairmentRecoveries],
+    ["Profit Before Tax", report.profitBeforeTax], ["Income Tax Expense", -report.incomeTaxExpense],
+    ["Net Profit", report.profitAfterTax],
+  ];
+  autoTable(doc, { startY: top, head: [["Description", "Amount"]], body: rows.map(([label, amount]) => [label, money(Number(amount))]), styles: { font: "helvetica", fontSize: 10, cellPadding: 3 }, headStyles: { fillColor: BLACK, textColor: 255, halign: "left" }, columnStyles: { 1: { halign: "right", cellWidth: 50 } } });
+  footer(doc); doc.save(`income-statement-${dateLabel}.pdf`);
 }
 
 export function exportBalanceSheet(bs: BalanceSheet, dateLabel: string) {

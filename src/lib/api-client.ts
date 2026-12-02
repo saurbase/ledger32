@@ -11,10 +11,12 @@ import type {
   ImportJournalEntry,
   JournalImportResult,
   BalanceSheet,
+  FormalIncomeStatement,
   IncomeStatement,
   JournalEntry,
   NewAccount,
   NewJournalEntry,
+  ProfitAndLossReport,
 } from "@/lib/types";
 
 export type { BackendKind, ConfigSource, ConnectionCheck, MaskedConfig };
@@ -102,8 +104,12 @@ export const api = {
       "/api/reports/general-ledger"
     ),
   incomeStatement: () =>
-    request<IncomeStatement & { generatedAt: string }>(
+    request<FormalIncomeStatement & { generatedAt: string }>(
       "/api/reports/income-statement"
+    ),
+  profitAndLoss: () =>
+    request<ProfitAndLossReport & { generatedAt: string }>(
+      "/api/reports/profit-loss"
     ),
   balanceSheet: () =>
     request<BalanceSheet & { generatedAt: string }>(

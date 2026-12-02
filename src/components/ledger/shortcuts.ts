@@ -22,7 +22,7 @@ import type { ViewId } from "./nav"
 export type ReportId =
   | "trial-balance"
   | "general-ledger"
-  | "income-statement"
+  | "profit-loss"
   | "balance-sheet"
 
 export type ShortcutAction =
@@ -119,14 +119,14 @@ export const SHORTCUTS: ShortcutDef[] = [
     action: { type: "report", report: "general-ledger" },
   },
   {
-    id: "report-income-statement",
-    label: "Income Statement",
-    description: "Generate the income statement (profit & loss)",
+    id: "report-profit-loss",
+    label: "Profit & Loss",
+    description: "Generate the profit and loss report",
     key: "3",
     alt: true,
     icon: TrendingUp,
     group: "Reports",
-    action: { type: "report", report: "income-statement" },
+    action: { type: "report", report: "profit-loss" },
   },
   {
     id: "report-balance-sheet",

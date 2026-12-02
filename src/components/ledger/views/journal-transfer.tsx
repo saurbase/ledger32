@@ -85,6 +85,15 @@ export function JournalTransferActions({
     toast({ title: `Exported ${entries.length} journal entries to CSV` })
   }, [entries, accounts, toast])
 
+  const downloadTemplate = React.useCallback(() => {
+    downloadText(
+      "journal-template.csv",
+      journalCsvTemplate(),
+      "text/csv;charset=utf-8"
+    )
+    toast({ title: "Journal CSV template downloaded" })
+  }, [toast])
+
   // Keyboard shortcuts while on the Journal page.
   React.useEffect(() => {
     if (pendingAction === "export-journal-pdf") {
@@ -192,19 +201,18 @@ export function JournalTransferActions({
             <FileSpreadsheet className="size-4" /> Import from CSV…
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onSelect={() =>
-              downloadText(
-                "journal-template.csv",
-                journalCsvTemplate(),
-                "text/csv;charset=utf-8"
-              )
-            }
-          >
+          <DropdownMenuItem onSelect={downloadTemplate}>
             <Download className="size-4" /> Download CSV template
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <Button
+        variant="outline"
+        onClick={downloadTemplate}
+        title="Download a CSV template to fill in before importing"
+      >
+        <Download className="size-4" /> CSV template
+      </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" disabled={entries.length === 0}>

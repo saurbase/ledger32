@@ -1,8 +1,9 @@
 import { store } from "@/lib/store";
 import {
   balanceSheet,
+  formalIncomeStatement,
   generalLedger,
-  incomeStatement,
+  profitAndLoss,
   totalsByType,
   trialBalance,
 } from "@/lib/reports";
@@ -34,9 +35,11 @@ export async function GET(
           ledgers: generalLedger(accounts, entries),
           generatedAt: new Date().toISOString(),
         });
+      case "profit-loss":
+        return ok({ ...profitAndLoss(accounts, entries), generatedAt: new Date().toISOString() });
       case "income-statement":
         return ok({
-          ...incomeStatement(accounts, entries),
+          ...formalIncomeStatement(accounts, entries),
           generatedAt: new Date().toISOString(),
         });
       case "balance-sheet":

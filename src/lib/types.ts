@@ -161,6 +161,36 @@ export interface IncomeStatement {
   netIncome: number;
 }
 
+/** Also known as an income statement. */
+export type ProfitAndLoss = IncomeStatement;
+
+export interface ProfitAndLossReport {
+  income: IncomeStatementRow[];
+  operatingExpenses: IncomeStatementRow[];
+  provisionExpenses: IncomeStatementRow[];
+  provisionRecoveries: IncomeStatementRow[];
+  taxExpenses: IncomeStatementRow[];
+  totalIncome: number;
+  totalOperatingExpenses: number;
+  totalProvisionExpenses: number;
+  totalProvisionRecoveries: number;
+  totalTaxExpenses: number;
+  profitBeforeTax: number;
+  profitAfterTax: number;
+}
+
+export interface FormalIncomeStatement {
+  netInterestIncome: number;
+  feeAndCommissionIncome: number;
+  operatingIncome: number;
+  operatingExpenses: number;
+  impairmentExpenses: number;
+  impairmentRecoveries: number;
+  profitBeforeTax: number;
+  incomeTaxExpense: number;
+  profitAfterTax: number;
+}
+
 export interface BalanceSheetRow {
   account: Account;
   amount: number;
